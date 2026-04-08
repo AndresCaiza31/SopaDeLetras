@@ -9,7 +9,8 @@
             --primary: #2563eb;
             --success: #22c55e;
             --bg: #f1f5f9;
-            --cell-size: clamp(20px, 6.2vw, 38px);
+            /* Ajuste del tamaño para asegurar que quepa con márgenes */
+            --cell-size: clamp(18px, 5.8vw, 38px);
         }
 
         body { 
@@ -21,14 +22,22 @@
             background-color: var(--bg);
             user-select: none;
             min-height: 100vh;
-            padding-bottom: 40px;
+            padding: 10px 15px 40px 15px; /* Añadido margen lateral de 15px */
+            box-sizing: border-box;
         }
 
         h2 { color: #1e293b; margin: 15px 0; font-size: 1.2rem; text-align: center; }
 
         #grid-container {
-            padding: 10px;
+            width: auto;
+            max-width: 100%;
+            padding: 12px; /* Espacio extra alrededor del tablero */
+            background: #fff;
+            border-radius: 8px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.05);
             touch-action: none;
+            display: flex;
+            justify-content: center;
         }
 
         #grid { 
@@ -36,9 +45,8 @@
             grid-template-columns: repeat(15, var(--cell-size)); 
             gap: 2px; 
             background: #94a3b8; 
-            padding: 5px; 
+            padding: 4px; 
             border-radius: 4px; 
-            box-shadow: 0 4px 10px rgba(0,0,0,0.1);
         }
 
         .cell { 
@@ -49,7 +57,7 @@
             align-items: center; 
             justify-content: center; 
             font-weight: bold; 
-            font-size: 0.85rem;
+            font-size: 0.8rem;
             text-transform: uppercase; 
             pointer-events: all;
         }
@@ -63,8 +71,9 @@
             gap: 8px;
             list-style: none; 
             padding: 10px; 
-            width: 90%;
+            width: 100%;
             max-width: 500px;
+            margin-top: 20px;
         }
 
         .word-item { 
@@ -145,14 +154,10 @@
             words.forEach((word, index) => {
                 let placed = false;
                 let attempts = 0;
-                
-                // Forzamos balance: índice par = horizontal, índice impar = vertical
                 let initialDirIndex = index % 2;
 
-                while (!placed && attempts < 500) {
-                    // Si falla mucho en una dirección, permitimos que pruebe la otra
-                    let dir = attempts < 250 ? directions[initialDirIndex] : directions[1 - initialDirIndex];
-                    
+                while (!placed && attempts < 600) {
+                    let dir = attempts < 300 ? directions[initialDirIndex] : directions[1 - initialDirIndex];
                     let row = Math.floor(Math.random() * size);
                     let col = Math.floor(Math.random() * size);
                     const endR = row + dir.r * (word.length - 1);
@@ -196,7 +201,8 @@
 
         function setupInteractions() {
             const handleStart = (e) => {
-                const target = e.touches ? document.elementFromPoint(e.touches[0].clientX, e.touches[0].clientY) : e.target;
+                const touch = e.touches ? e.touches[0] : e;
+                const target = document.elementFromPoint(touch.clientX, touch.clientY);
                 if (target && target.classList.contains('cell')) {
                     isSelecting = true;
                     selectedCells = [target];
