@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>Engineering Word Search</title>
+    <style>
+        :root {
+            --primary: #2563eb;
+            --success: #22c55e;
+            --bg: #f8fafc;
+            --cell-size: clamp(30px, 8.5vw, 45px);
+        }
+
+        body { 
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; 
+            margin: 0; 
+            display: flex; 
+            flex-direction: column; 
+            align-items: center; 
+            background-color: var(--bg);
+            touch-action: none; 
+            user-select: none;
+        }
+
+        h2 { color: #1e293b; margin: 15px 0; font-size: 1.4rem; text-align: center; }
+
+        #game-container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 15px;
+            width: 100%;
+        }
+
+        #grid { 
+            display: grid; 
+            grid-template-columns: repeat(10, var(--cell-size)); 
+            gap: 4px; 
+            background: #cbd5e1; 
+            padding: 8px; 
+            border-radius: 8px; 
+            box-shadow: 0 4px 6px -1px rgba(0,0,0,0.1);
+            touch-action: none;
+        }
+
+        .cell { 
+            width: var(--cell-size); 
+            height: var(--cell-size); 
+            background: white;
+            display: flex; 
+            align-items: center; 
+            justify-content: center; 
+            font-weight: bold; 
+            font-size: 1.1rem;
+            text-transform: uppercase; 
+            border-radius: 2px;
+            pointer-events: all;
+        }
+
+        .cell.selecting { background-color: #fde047; }
+        .cell.found { background-color: var(--success); color: white; }
+
+        #word-list { 
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 8px;
+            list-style: none; 
+            padding: 0 10px; 
+            width: 90%;
+            max-width: 400px;
+        }
+
+        .word-item { 
+            background: white;
+            padding: 8px;
+            border-radius: 6px;
+            text-align: center;
+            font-size: 0.9rem;
+            font-weight: 600;
+            color: #475569;
+            border: 1px solid #e2e8f0;
+        }
+
+        .word-item.found { 
+            text-decoration: line-through; 
+            background-color: #dcfce7;
+            color: #166534; 
+            border-color: #bbf7d0;
+        }
+    </style>
+</head>
+<body>
+
+    <h2>Word Search: Tech & Bionics</h2>
+    
+    <div id="game-container">
+        <div id="grid"></div>
+        <ul id="word-list"></ul>
+    </div>
+
+    <script>
+        const words = ["SOFTWARE", "MECATRONIC", "BIONIC", "PROSTHETIC", "HARDWARE", "MUSCLES", "SENSORS"];
+        const size = 10;
+        const gridElement = document.getElementById('grid');
+        const listElement = document.getElementById('word-list');
+        
+        let grid = Array(size).fill().map(() => Array(size).fill(''));
+        let isSelecting = false;
+        let selectedCells = [];
+
+        function initGame() {
+            words.forEach(word => {
+                let placed = false;
+                let attempts = 0;
+                while (!placed && attempts < 150) {
+                    let isVertical = Math.random() > 0.5;
+                    let row = Math.floor(Math.random() * (isVertical ? size - word.length : size));
+                    let col = Math.floor(Math.random() * (isVertical ? size : size - word.length));
+                    
+                    let canPlace = true;
+                    for (let i = 0; i < word.length; i++) {
+                        let r = row + (isVertical ? i : 0);
+                        let c = col + (isVertical ? 0 : i);
+                        if (grid[r][c] !== '' && grid[r][c] !== word[i]) { canPlace = false; break; }
+                    }
+
+                    if (canPlace) {
+                        for (let i = 0; i < word.length; i++) {
+                            grid[row + (isVertical ? i : 0)][col + (isVertical ? 0 : i)] = word[i];
+                        }
+                        placed = true;
+                    }
+                    attempts++;
+                }
+            });
+
+            for (let r = 0; r < size; r++) {
+                for (let c = 0; c < size; c++) {
+                    if (grid[r][c] === '') grid[r][c] = String.fromCharCode(65 + Math.floor(Math.random() * 26));
+                    const cell = document.createElement('div');
+                    cell.classList.add('cell');
+                    cell.textContent = grid[r][c];
+                    cell.dataset.row = r;
+                    cell.dataset.col = c;
+                    gridElement.appendChild(cell);
+                }
+            }
+
+            words.forEach(word => {
+                const li = document.createElement('li');
+                li.textContent = word;
+                li.className = 'word-item';
+                li.id = `word-${word}`;
+                listElement.appendChild(li);
+            });
+
+            setupInteractions();
+        }
+
+        function setupInteractions() {
+            const handleStart = (e) => {
+                isSelecting = true;
+                selectedCells = [];
+                handleMove(e);
+            };
+
+            const handleMove = (e) => {
+                if (!isSelecting) return;
+                e.preventDefault();
+                
+                let clientX, clientY;
+                if (e.touches) {
+                    clientX = e.touches[0].clientX;
+                    clientY = e.touches[0].clientY;
+                } else {
+                    clientX = e.clientX;
+                    clientY = e.clientY;
+                }
+
+                const element = document.elementFromPoint(clientX, clientY);
+                if (element && element.classList.contains('cell') && !element.classList.contains('found')) {
+                    if (!selectedCells.includes(element)) {
+                        element.classList.add('selecting');
+                        selectedCells.push(element);
+                    }
+                }
+            };
+
+            const handleEnd = () => {
+                if (!isSelecting) return;
+                isSelecting = false;
+                checkWord();
+                
+                document.querySelectorAll('.cell').forEach(c => c.classList.remove('selecting'));
+                selectedCells = [];
+            };
+
+            gridElement.addEventListener('mousedown', handleStart);
+            window.addEventListener('mousemove', handleMove);
+            window.addEventListener('mouseup', handleEnd);
+
+            gridElement.addEventListener('touchstart', handleStart);
+            window.addEventListener('touchmove', handleMove, { passive: false });
+            window.addEventListener('touchend', handleEnd);
+        }
+
+        function checkWord() {
+            const currentStr = selectedCells.map(c => c.textContent).join('');
+            const reversedStr = currentStr.split('').reverse().join('');
+
+            words.forEach(word => {
+                const wordElement = document.getElementById(`word-${word}`);
+                if ((currentStr === word || reversedStr === word) && !wordElement.classList.contains('found')) {
+                    selectedCells.forEach(c => {
+                        c.classList.remove('selecting');
+                        c.classList.add('found');
+                    });
+                    wordElement.classList.add('found');
+                }
+            });
+        }
+
+        initGame();
+    </script>
+</body>
+</html>
